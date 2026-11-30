@@ -2,8 +2,17 @@ spring:
   application:
     name: gymproject
 
-storage:
-  files:
-    trainees: classpath:data/trainees.json
-    trainers: classpath:data/trainers.json
-    trainings: classpath:data/trainings.json
+  datasource:
+    url: ${DATASOURCE_URL}
+    username: ${DATASOURCE_USER}
+    password: ${DATASOURCE_PASS}
+
+  jpa:
+    database: POSTGRESQL
+    show-sql: true
+    hibernate:
+      ddl-auto: validate
+
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelogs/db.changelog-master.yaml
