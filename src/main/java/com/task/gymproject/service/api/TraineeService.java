@@ -1,20 +1,32 @@
 package com.task.gymproject.service.api;
 
-import com.task.gymproject.model.Trainee;
+import com.task.gymproject.dto.Trainee;
+import com.task.gymproject.dto.Trainer;
+import com.task.gymproject.entity.TraineeEntity;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Past;
 
 import java.time.LocalDate;
-import java.util.UUID;
+import java.util.List;
 
 public interface TraineeService {
 
-    void createTrainee(final String firstName,
-                       final String lastName,
-                       final LocalDate dateOfBirth,
-                       final String address);
+    Trainee createTrainee(@NotBlank final String firstName,
+                          @NotBlank final String lastName,
+                          @Past final LocalDate dateOfBirth,
+                          final String address);
 
-    Trainee getTraineeById(final UUID id);
+    Trainee getTraineeByUserName(@NotBlank final String userName);
 
-    void deleteTrainee(final UUID id);
+    void deleteTrainee(@NotBlank final String userName);
 
-    Trainee updateTrainee(final Trainee trainee);
+    TraineeEntity getTraineeEntityByUsername(@NotBlank final String userName);
+
+    List<Trainer> updateTrainersList(@NotBlank final String traineeUsername,
+                                     final List<Trainer> trainers);
+
+    Trainee updateTrainee(@Valid final Trainee trainee);
+
+    List<Trainer> getNotAssignedTrainers(@NotBlank final String traineeUsername);
 }

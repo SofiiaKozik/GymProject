@@ -1,17 +1,21 @@
 package com.task.gymproject.service.api;
 
-import com.task.gymproject.model.Trainer;
-import com.task.gymproject.model.TrainingType;
-
-import java.util.UUID;
+import com.task.gymproject.dto.Trainer;
+import com.task.gymproject.dto.TrainingType;
+import com.task.gymproject.entity.TrainerEntity;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 public interface TrainerService {
 
-    void createTrainer(final String firstName,
-                       final String lastName,
-                       final TrainingType specialization);
+    Trainer createTrainer(@NotBlank final String firstName,
+                          @NotBlank final String lastName,
+                          @NotNull final TrainingType specialization);
 
-    Trainer getTrainerById(final UUID id);
+    Trainer getTrainerByUserName(@NotBlank final String userName);
 
-    Trainer updateTrainer(final Trainer trainer);
+    Trainer updateTrainer(@Valid final Trainer trainer);
+
+    TrainerEntity getTrainerEntityByUsername(@NotBlank final String userName);
 }

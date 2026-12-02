@@ -1,10 +1,21 @@
 package com.task.gymproject.service.api;
 
-import com.task.gymproject.model.User;
+import com.task.gymproject.dto.User;
+import com.task.gymproject.entity.UserEntity;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 
 public interface UserService {
 
-    void initializeUser(final User user,
-                        final String firstName,
-                        final String lastName);
+    UserEntity initializeUser(@NotBlank final String firstName,
+                              @NotBlank final String lastName);
+
+    UserEntity getUserEntityByUserName(@NotBlank final String userName);
+
+    void changePassword(@NotBlank final String userName);
+
+    void isActiveChange(@NotBlank final String userName);
+
+    UserEntity updateUser(@Valid final User user);
+
 }

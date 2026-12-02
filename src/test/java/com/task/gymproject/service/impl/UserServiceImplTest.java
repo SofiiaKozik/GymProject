@@ -1,115 +1,168 @@
 package com.task.gymproject.service.impl;
 
+import com.task.gymproject.dto.User;
+import com.task.gymproject.entity.UserEntity;
+import com.task.gymproject.exeption.EntityNotFoundExeption;
 import com.task.gymproject.generator.PasswordGenerator;
-import com.task.gymproject.model.Trainee;
-import com.task.gymproject.model.Trainer;
-import com.task.gymproject.model.User;
-import com.task.gymproject.repository.api.TraineeDao;
-import com.task.gymproject.repository.api.TrainerDao;
-import org.junit.jupiter.api.BeforeEach;
+import com.task.gymproject.mapper.UserMapper;
+import com.task.gymproject.repository.jpa.UserRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-public class UserServiceImplTest {
+@ExtendWith(MockitoExtension.class)
+class UserServiceImplTest {
 
+    @Mock
     private PasswordGenerator passwordGenerator;
 
-    private TraineeDao traineeDAO;
+    @Mock
+    private UserMapper userMapper;
 
-    private TrainerDao trainerDAO;
+    @Mock
+    private UserRepository userRepository;
 
+    @InjectMocks
     private UserServiceImpl userService;
 
-    @BeforeEach
-    void setUp() {
-        passwordGenerator = mock(PasswordGenerator.class);
-        traineeDAO = mock(TraineeDao.class);
-        trainerDAO = mock(TrainerDao.class);
-
-        userService = new UserServiceImpl(passwordGenerator, traineeDAO, trainerDAO);
-
-    }
-
     @Test
-    void shouldInitializeTrainer() {
-        final var trainer = new Trainer();
-        when(passwordGenerator.generate()).thenReturn("password123");
-        userService.initializeUser(trainer, "John", "Smith");
+    void initializeUser_shouldCreateAndSaveUser() {
+        final var firstName = "John";
+        final var lastName = "Doe";
+        final var username = "John.Doe";
+        final var password = "generatedPassword";
+        when(userRepository.findUserByUsername(username)).thenReturn(Optional.empty());
+        when(passwordGenerator.generate()).thenReturn(password);
+        when(userRepository.save(any(UserEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        final var result = userService.initializeUser(firstName, lastName);
 
-        assertNotNull(trainer.getId());
-        assertEquals("John", trainer.getFirstName());
-        assertEquals("Smith", trainer.getLastName());
-        assertEquals("John.Smith", trainer.getUsername());
-        assertEquals("password123", trainer.getPassword());
-        assertTrue(trainer.isActive());
+        assertNotNull(result.getId());
+        assertEquals(firstName, result.getFirstName());
+        assertEquals(lastName, result.getLastName());
+        assertEquals(username, result.getUsername());
+        assertEquals(password, result.getPassword());
+        assertTrue(result.getIsActive());
         verify(passwordGenerator).generate();
-        verify(traineeDAO).existsByUsername("John.Smith");
+        verify(userRepository).save(any(UserEntity.class));
     }
 
     @Test
-    void shouldInitializeTrainee() {
-        final var trainee = new Trainee();
-        when(passwordGenerator.generate()).thenReturn("password456");
-        userService.initializeUser(trainee, "Jane", "Doe");
+    void initializeUser_shouldGenerateUniqueUsername() {
+        final var firstName = "John";
+        final var lastName = "Doe";
+        when(userRepository.findUserByUsername("John.Doe")).thenReturn(Optional.of(new UserEntity()));
+        when(userRepository.findUserByUsername("John.Doe1")).thenReturn(Optional.of(new UserEntity()));
+        when(userRepository.findUserByUsername("John.Doe2")).thenReturn(Optional.empty());
+        when(passwordGenerator.generate()).thenReturn("password");
+        when(userRepository.save(any(UserEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        final var result = userService.initializeUser(firstName, lastName);
 
-        assertNotNull(trainee.getId());
-        assertEquals("Jane", trainee.getFirstName());
-        assertEquals("Doe", trainee.getLastName());
-        assertEquals("Jane.Doe", trainee.getUsername());
-        assertEquals("password456", trainee.getPassword());
-        assertTrue(trainee.isActive());
+        assertEquals("John.Doe2", result.getUsername());
+        verify(userRepository).findUserByUsername("John.Doe");
+        verify(userRepository).findUserByUsername("John.Doe1");
+        verify(userRepository).findUserByUsername("John.Doe2");
+    }
+
+    @Test
+    void getUserEntityByUserName_shouldReturnUser() {
+        final var username = "john.doe";
+        final var expectedUser = new UserEntity();
+        when(userRepository.findUserByUsername(username)).thenReturn(Optional.of(expectedUser));
+        final var result = userService.getUserEntityByUserName(username);
+
+        assertSame(expectedUser, result);
+        verify(userRepository).findUserByUsername(username);
+    }
+
+    @Test
+    void getUserEntityByUserName_shouldThrowExceptionWhenUserNotFound() {
+        final var username = "unknown.user";
+        when(userRepository.findUserByUsername(username)).thenReturn(Optional.empty());
+
+        assertThrows(EntityNotFoundExeption.class, () -> userService.getUserEntityByUserName(username));
+        verify(userRepository).findUserByUsername(username);
+    }
+
+    @Test
+    void changePassword_shouldGenerateAndSaveNewPassword() {
+        final var username = "john.doe";
+        final var newPassword = "newPassword123";
+        final var userEntity = new UserEntity();
+        userEntity.setPassword("oldPassword");
+        when(userRepository.findUserByUsername(username)).thenReturn(Optional.of(userEntity));
+        when(passwordGenerator.generate()).thenReturn(newPassword);
+        when(userRepository.save(userEntity)).thenReturn(userEntity);
+        userService.changePassword(username);
+
+        assertEquals(newPassword, userEntity.getPassword());
         verify(passwordGenerator).generate();
-        verify(traineeDAO).existsByUsername("Jane.Doe");
+        verify(userRepository).save(userEntity);
     }
 
     @Test
-    void shouldGenerateNextAvailableUsername() {
-        when(traineeDAO.existsByUsername("John.Smith")).thenReturn(true);
-        when(traineeDAO.existsByUsername("John.Smith1")).thenReturn(true);
-        when(traineeDAO.existsByUsername("John.Smith2")).thenReturn(false);
-        final var trainer = new Trainer();
-        when(passwordGenerator.generate()).thenReturn("password123");
-        userService.initializeUser(trainer, "John", "Smith");
+    void isActiveChange_shouldDeactivateActiveUser() {
+        final var username = "john.doe";
+        final var userEntity = new UserEntity();
+        userEntity.setIsActive(true);
+        when(userRepository.findUserByUsername(username)).thenReturn(Optional.of(userEntity));
+        userService.isActiveChange(username);
 
-        assertEquals("John.Smith2", trainer.getUsername());
-        verify(traineeDAO).existsByUsername("John.Smith");
-        verify(traineeDAO).existsByUsername("John.Smith1");
-        verify(traineeDAO).existsByUsername("John.Smith2");
+        assertFalse(userEntity.getIsActive());
+        verify(userRepository).save(userEntity);
     }
 
     @Test
-    void shouldReturnTrueWhenUsernameExistsInTrainerStorage() {
+    void isActiveChange_shouldActivateInactiveUser() {
+        final var username = "john.doe";
+        final var userEntity = new UserEntity();
+        userEntity.setIsActive(false);
+        when(userRepository.findUserByUsername(username)).thenReturn(Optional.of(userEntity));
+        userService.isActiveChange(username);
+
+        assertTrue(userEntity.getIsActive());
+        verify(userRepository).save(userEntity);
+    }
+
+    @Test
+    void updateUser_shouldMapAndSaveUser() {
         final var user = new User();
+        final var userEntity = new UserEntity();
+        when(userMapper.toUserEntity(user)).thenReturn(userEntity);
+        when(userRepository.save(userEntity)).thenReturn(userEntity);
+        final var result = userService.updateUser(user);
 
-        when(traineeDAO.existsByUsername("John.Smith")).thenReturn(false);
-        when(trainerDAO.existsByUsername("John.Smith")).thenReturn(true);
-        when(traineeDAO.existsByUsername("John.Smith1")).thenReturn(false);
-        when(trainerDAO.existsByUsername("John.Smith1")).thenReturn(false);
-        userService.initializeUser(user, "John", "Smith");
-
-        assertEquals("John.Smith1", user.getUsername());
-        verify(traineeDAO).existsByUsername("John.Smith");
-        verify(trainerDAO).existsByUsername("John.Smith");
-        verify(traineeDAO).existsByUsername("John.Smith1");
-        verify(trainerDAO).existsByUsername("John.Smith1");
+        assertSame(userEntity, result);
+        verify(userMapper).toUserEntity(user);
+        verify(userRepository).save(userEntity);
     }
 
     @Test
-    void shouldGenerateUsernameWithSuffixWhenUsernameExistsInTrainerStorage() {
-        final var user = new User();
-        when(traineeDAO.existsByUsername("John.Smith")).thenReturn(false);
-        when(trainerDAO.existsByUsername("John.Smith")).thenReturn(true);
-        when(traineeDAO.existsByUsername("John.Smith1")).thenReturn(false);
-        when(trainerDAO.existsByUsername("John.Smith1")).thenReturn(false);
-        userService.initializeUser(user, "John", "Smith");
+    void changePassword_shouldThrowExceptionWhenUserNotFound() {
+        final var username = "unknown.user";
+        when(userRepository.findUserByUsername(username)).thenReturn(Optional.empty());
 
-        assertEquals("John.Smith1", user.getUsername());
-        verify(traineeDAO).existsByUsername("John.Smith");
-        verify(trainerDAO).existsByUsername("John.Smith");
-        verify(traineeDAO).existsByUsername("John.Smith1");
-        verify(trainerDAO).existsByUsername("John.Smith1");
+        assertThrows(EntityNotFoundExeption.class, () -> userService.changePassword(username));
+        verify(userRepository).findUserByUsername(username);
+        verify(passwordGenerator, never()).generate();
+        verify(userRepository, never()).save(any(UserEntity.class));
+    }
+
+    @Test
+    void isActiveChange_shouldThrowExceptionWhenUserNotFound() {
+        final var username = "unknown.user";
+        when(userRepository.findUserByUsername(username)).thenReturn(Optional.empty());
+
+        assertThrows(EntityNotFoundExeption.class, () -> userService.isActiveChange(username));
+        verify(userRepository).findUserByUsername(username);
+        verify(userRepository, never()).save(any(UserEntity.class));
     }
 
 }

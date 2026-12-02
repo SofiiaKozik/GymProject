@@ -1,0 +1,18 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-tables-v1
+      author: developer
+      changes:
+        - sqlFile:
+            path: 001-create-tables_v1.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+
+  - changeSet:
+      id: 002-fill-tables-v1
+      author: developer
+      changes:
+        - sqlFile:
+            path: 002-fill-tables_v1.sql
+            relativeToChangelogFile: true
+            splitStatements: true
