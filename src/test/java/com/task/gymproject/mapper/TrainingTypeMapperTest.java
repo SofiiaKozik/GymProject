@@ -5,6 +5,7 @@ import com.task.gymproject.entity.TrainingTypesEntity;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -35,30 +36,22 @@ public class TrainingTypeMapperTest {
 
     @Test
     void mapsNullEnumToNullEntity() {
-        final var result = mapper.toEntity(null);
-
-        assertNull(result);
+        assertNull(mapper.toEntity(null));
     }
 
     @Test
     void mapsNullEntityToNullEnum() {
-        final var result = mapper.toDto(null);
-
-        assertNull(result);
+        assertNull(mapper.toDto(null));
     }
 
     @Test
     void mapsNullStringToNullEnum() {
-        final var result = mapper.mapStringToEnum(null);
-
-        assertNull(result);
+        assertNull(mapper.mapStringToEnum(null));
     }
 
     @Test
     void mapsBlankStringToNullEnum() {
-        final var result = mapper.mapStringToEnum("   ");
-
-        assertNull(result);
+        assertNull(mapper.mapStringToEnum("   "));
     }
 
     @Test
@@ -83,4 +76,55 @@ public class TrainingTypeMapperTest {
         assertThrows(IllegalArgumentException.class, () -> mapper.mapStringToEnum("SWIMMING"));
     }
 
+    @Test
+    void mapsEntityToProfileResponse() {
+        final var id = UUID.randomUUID();
+        final var entity = new TrainingTypesEntity();
+        entity.setId(id);
+        entity.setTrainingTypeName("FITNESS");
+        final var response = mapper.toProfileResponse(entity);
+
+        assertNotNull(response);
+        assertEquals(id, response.getTrainingTypeId());
+        assertEquals("FITNESS", response.getTrainingType());
+    }
+
+    @Test
+    void mapsNullEntityToNullProfileResponse() {
+        assertNull(mapper.toProfileResponse(null));
+    }
+
+    @Test
+    void mapsEntityListToProfileResponseList() {
+        final var fitnessId = UUID.randomUUID();
+        final var yogaId = UUID.randomUUID();
+        final var fitness = new TrainingTypesEntity();
+        fitness.setId(fitnessId);
+        fitness.setTrainingTypeName("FITNESS");
+        final var yoga = new TrainingTypesEntity();
+        yoga.setId(yogaId);
+        yoga.setTrainingTypeName("YOGA");
+        final var entities = List.of(fitness, yoga);
+        final var responses = mapper.toProfileResponseList(entities);
+
+        assertNotNull(responses);
+        assertEquals(2, responses.size());
+        assertEquals(fitnessId, responses.get(0).getTrainingTypeId());
+        assertEquals("FITNESS", responses.get(0).getTrainingType());
+        assertEquals(yogaId, responses.get(1).getTrainingTypeId());
+        assertEquals("YOGA", responses.get(1).getTrainingType());
+    }
+
+    @Test
+    void mapsEmptyEntityListToEmptyResponseList() {
+        final var responses = mapper.toProfileResponseList(List.of());
+
+        assertNotNull(responses);
+        assertTrue(responses.isEmpty());
+    }
+
+    @Test
+    void mapsNullEntityListToNullResponseList() {
+        assertNull(mapper.toProfileResponseList(null));
+    }
 }

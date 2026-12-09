@@ -2,7 +2,7 @@ package com.task.gymproject.service.impl;
 
 import com.task.gymproject.dto.User;
 import com.task.gymproject.entity.UserEntity;
-import com.task.gymproject.exeption.EntityNotFoundExeption;
+import com.task.gymproject.exeption.EntityNotFoundException;
 import com.task.gymproject.generator.PasswordGenerator;
 import com.task.gymproject.mapper.UserMapper;
 import com.task.gymproject.repository.jpa.UserRepository;
@@ -13,8 +13,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
-
-import java.util.UUID;
 
 @Slf4j
 @Component
@@ -30,7 +28,6 @@ public class UserServiceImpl implements UserService {
     public UserEntity initializeUser(final String firstName, final String lastName) {
         log.info("Creating user for: FirstName ={}, LastName={}", firstName, lastName);
         final var userEntity = new  UserEntity();
-        userEntity.setId(UUID.randomUUID());
         userEntity.setFirstName(firstName);
         userEntity.setLastName(lastName);
         userEntity.setUsername(generateUsername(userEntity.getFirstName(), userEntity.getLastName()));
@@ -47,7 +44,7 @@ public class UserServiceImpl implements UserService {
         final var userEntity = userRepository.findUserByUsername(userName)
                 .orElseThrow(() -> {
                     log.warn("User with UserName {} was not found", userName);
-                    throw new EntityNotFoundExeption("User with UserName " + userName + " was not found");
+                    throw new EntityNotFoundException("User with UserName " + userName + " was not found");
                 });
 
         return userEntity;
@@ -55,10 +52,10 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public void changePassword(final String userName) {
+    public void changePassword(final String userName, final String newPassword) {
         log.info("Changing password for user with UserName: {}", userName);
         final var userEntity = getUserEntityByUserName(userName);
-        userEntity.setPassword(passwordGenerator.generate());
+        userEntity.setPassword(newPassword);
         userRepository.save(userEntity);
         log.info("Password successfully changed for user with UserName: {}", userName);
     }

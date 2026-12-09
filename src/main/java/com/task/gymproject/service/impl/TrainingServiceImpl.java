@@ -3,8 +3,15 @@ package com.task.gymproject.service.impl;
 import com.task.gymproject.dto.TraineeTrainingCriteria;
 import com.task.gymproject.dto.TrainerTrainingCriteria;
 import com.task.gymproject.dto.Training;
+import com.task.gymproject.exeption.EntityNotFoundException;
 import com.task.gymproject.mapper.TrainingMapper;
+import com.task.gymproject.repository.jpa.TraineeRepository;
+import com.task.gymproject.repository.jpa.TrainerRepository;
 import com.task.gymproject.repository.jpa.TrainingRepository;
+import com.task.gymproject.request.GetTraineeTrainingListRequest;
+import com.task.gymproject.request.GetTrainerTrainingListRequest;
+import com.task.gymproject.response.GetTrainingListResponseTrainee;
+import com.task.gymproject.response.GetTrainingListResponseTrainer;
 import com.task.gymproject.service.api.TraineeService;
 import com.task.gymproject.service.api.TrainerService;
 import com.task.gymproject.service.api.TrainingService;
@@ -16,6 +23,7 @@ import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 
 @Slf4j
 @Service
@@ -27,35 +35,35 @@ public class TrainingServiceImpl implements TrainingService {
     private final TraineeService traineeService;
     private final TrainerService trainerService;
     private final TrainingRepository trainingRepository;
+    private final TraineeRepository traineeRepository;
+    private final TrainerRepository trainerRepository;
 
     @Override
     @Transactional
     public void createTraining(final Training training) {
         log.info("Creating training with ID: {}", training.getId());
+        final var trainee = traineeService.getTraineeEntityByUsername(training.getTraineeUsername());
+        final var trainer = trainerService.getTrainerEntityByUsername(training.getTrainerUsername());
         final var trainingEntity = trainingMapper.toTrainingEntity(training);
-        final var trainee = traineeService.getTraineeEntityByUsername(trainingEntity.getTrainee().getUser().getUsername());
-        final var trainer = trainerService.getTrainerEntityByUsername(trainingEntity.getTrainer().getUser().getUsername());
         trainingEntity.setTrainee(trainee);
         trainingEntity.setTrainer(trainer);
-        trainee.getTrainers().add(trainer);
+        trainingEntity.setTrainingType(trainer.getTrainingType());
+        traineeService.addTrainer(trainee.getUser().getUsername(), trainer);
         trainingRepository.save(trainingEntity);
-
         log.info("Training successfully created");
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public List<Training> getTraineeTrainings(final String username,
-                                              final TraineeTrainingCriteria criteria) {
+    public List<Training> getTraineeTrainings(final String username, final TraineeTrainingCriteria criteria) {
+        traineeRepository.findByUserUsername(username)
+                .orElseThrow(() -> new EntityNotFoundException("Trainee with username " + username + " was not found"));
         log.info("Getting trainings for trainee: {}", username);
         validateDateRange(criteria.getFromDate(), criteria.getToDate());
         final var trainings = trainingRepository.findTraineeTrainings(username,
                 criteria.getFromDate(),
                 criteria.getToDate(),
                 normalize(criteria.getTrainerUsername()),
-                normalize(criteria.getTrainingType() == null
-                        ? null
-                        : criteria.getTrainingType().toString()));
+                normalize(criteria.getTrainingType() == null ? null : criteria.getTrainingType().toString()));
         log.info("Found {} trainings for trainee: {}", trainings.size(), username);
 
         return trainings.stream()
@@ -64,9 +72,10 @@ public class TrainingServiceImpl implements TrainingService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public List<Training> getTrainerTrainings(final String username,
                                               final TrainerTrainingCriteria criteria) {
+        trainerRepository.findByUserUsername(username)
+                .orElseThrow(() -> new EntityNotFoundException("Trainer with username " + username + " was not found"));
         log.info("Getting trainings for trainer: {}", username);
         validateDateRange(criteria.getFromDate(), criteria.getToDate());
         final var trainings = trainingRepository.findTrainerTrainings(username,
@@ -80,18 +89,55 @@ public class TrainingServiceImpl implements TrainingService {
                 .toList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public GetTrainingListResponseTrainee getTraineeTrainingList(final GetTraineeTrainingListRequest request) {
+        final var criteria = trainingMapper.toTraineeTrainingCriteria(request);
+        final var trainings = trainingRepository.findTraineeTrainings(
+                request.getUsername(),
+                criteria.getFromDate(),
+                criteria.getToDate(),
+                normalize(criteria.getTrainerUsername()),
+                normalize(criteria.getTrainingType() == null
+                        ? null
+                        : criteria.getTrainingType().name()));
+        final var trainingProfiles = trainings.stream()
+                .map(trainingMapper::toTrainingProfileResponseTrainee)
+                .toList();
+
+        return new GetTrainingListResponseTrainee(trainingProfiles);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public GetTrainingListResponseTrainer getTrainerTrainingList(final GetTrainerTrainingListRequest request) {
+        final var criteria = trainingMapper.toTrainerTrainingCriteria(request);
+        final var trainings = trainingRepository.findTrainerTrainings(
+                request.getUsername(),
+                criteria.getFromDate(),
+                criteria.getToDate(),
+                normalize(criteria.getTraineeUsername()));
+        final var trainingProfiles = trainings.stream()
+                .map(trainingMapper::toTrainingProfileResponseTrainer)
+                .toList();
+
+        return new GetTrainingListResponseTrainer(trainingProfiles);
+    }
+
     private void validateDateRange(final LocalDate fromDate, final LocalDate toDate) {
         if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
             log.info("From date {} is after to date {}", fromDate, toDate);
+
             throw new IllegalArgumentException("From date cannot be after to date");
         }
     }
 
-    private String normalize(String value) {
+    private String normalize(final String value) {
         if (value == null || value.isBlank()) {
-            return null;
+            return "";
         }
-        return value.trim();
+
+        return value.trim().toLowerCase(Locale.ROOT);
     }
 
 }

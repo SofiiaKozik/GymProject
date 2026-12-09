@@ -12,20 +12,20 @@ import java.util.UUID;
 public interface TrainingRepository extends JpaRepository<TrainingEntity, UUID> {
 
     @Query("""
-        SELECT t
-        FROM TrainingEntity t
-        JOIN FETCH t.trainer tr
-        JOIN FETCH tr.user trainerUser
-        JOIN FETCH t.trainingType tt
-        WHERE t.trainee.user.username = :username
-          AND (:fromDate IS NULL OR t.trainingDate >= :fromDate)
-          AND (:toDate IS NULL OR t.trainingDate <= :toDate)
-          AND (:trainerUsername IS NULL OR
-               LOWER(trainerUser.username) = LOWER(:trainerUsername))
-          AND (:trainingType IS NULL OR
-               LOWER(tt.trainingTypeName) = LOWER(:trainingType))
-        ORDER BY t.trainingDate DESC
-        """)
+    SELECT t
+    FROM TrainingEntity t
+    JOIN FETCH t.trainer tr
+    JOIN FETCH tr.user trainerUser
+    JOIN FETCH t.trainingType tt
+    WHERE t.trainee.user.username = :username
+      AND t.trainingDate >= COALESCE(:fromDate, t.trainingDate)
+      AND t.trainingDate <= COALESCE(:toDate, t.trainingDate)
+      AND (:trainerUsername = '' OR
+           LOWER(trainerUser.username) = :trainerUsername)
+      AND (:trainingType = '' OR
+           LOWER(tt.trainingTypeName) = :trainingType)
+    ORDER BY t.trainingDate DESC
+    """)
     List<TrainingEntity> findTraineeTrainings(@Param("username") final String username,
                                               @Param("fromDate") final LocalDate fromDate,
                                               @Param("toDate") final LocalDate toDate,
@@ -33,18 +33,18 @@ public interface TrainingRepository extends JpaRepository<TrainingEntity, UUID> 
                                               @Param("trainingType") final String trainingType);
 
     @Query("""
-        SELECT t
-        FROM TrainingEntity t
-        JOIN FETCH t.trainee tr
-        JOIN FETCH tr.user traineeUser
-        JOIN FETCH t.trainingType tt
-        WHERE t.trainer.user.username = :username
-          AND (:fromDate IS NULL OR t.trainingDate >= :fromDate)
-          AND (:toDate IS NULL OR t.trainingDate <= :toDate)
-          AND (:traineeUsername IS NULL OR
-               LOWER(traineeUser.username) = LOWER(:traineeUsername))
-        ORDER BY t.trainingDate DESC
-        """)
+    SELECT t
+    FROM TrainingEntity t
+    JOIN FETCH t.trainee tr
+    JOIN FETCH tr.user traineeUser
+    JOIN FETCH t.trainingType tt
+    WHERE t.trainer.user.username = :username
+      AND t.trainingDate >= COALESCE(:fromDate, t.trainingDate)
+      AND t.trainingDate <= COALESCE(:toDate, t.trainingDate)
+      AND (:traineeUsername = '' OR
+           LOWER(traineeUser.username) = :traineeUsername)
+    ORDER BY t.trainingDate DESC
+    """)
     List<TrainingEntity> findTrainerTrainings(@Param("username") final String username,
                                               @Param("fromDate") final LocalDate fromDate,
                                               @Param("toDate") final LocalDate toDate,
