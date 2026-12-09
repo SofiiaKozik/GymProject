@@ -2,7 +2,12 @@ package com.task.gymproject.mapper;
 
 import com.task.gymproject.dto.TrainingType;
 import com.task.gymproject.entity.TrainingTypesEntity;
-import org.mapstruct.*;
+import com.task.gymproject.response.TrainingTypeProfileResponse;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.Named;
+
+import java.util.List;
 
 @Mapper(componentModel = "spring")
 public interface TrainingTypeMapper {
@@ -18,6 +23,12 @@ public interface TrainingTypeMapper {
     default String enumToString(final TrainingType type) {
         return type != null ? type.name() : null;
     }
+
+    @Mapping(target = "trainingType", source = "trainingTypeName")
+    @Mapping(target = "trainingTypeId", source = "id")
+    TrainingTypeProfileResponse toProfileResponse(final TrainingTypesEntity entity);
+
+    List<TrainingTypeProfileResponse> toProfileResponseList(final List<TrainingTypesEntity> entities);
 
     default TrainingType mapStringToEnum(final String value) {
         if (value == null || value.isBlank()) {

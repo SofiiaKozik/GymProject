@@ -16,3 +16,7 @@ spring:
   liquibase:
     enabled: true
     change-log: classpath:db/changelogs/db.changelog-master.yaml
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{transactionId:-NO-TRANSACTION}] %-5level %logger{36} - %msg%n"

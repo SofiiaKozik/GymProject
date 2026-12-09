@@ -4,14 +4,15 @@ import com.task.gymproject.dto.Trainee;
 import com.task.gymproject.dto.Trainer;
 import com.task.gymproject.entity.TraineeEntity;
 import com.task.gymproject.entity.TrainerEntity;
+import com.task.gymproject.exeption.EntityNotFoundException;
 import com.task.gymproject.mapper.TraineeMapper;
 import com.task.gymproject.mapper.TrainerMapper;
-import com.task.gymproject.mapper.UserMapper;
 import com.task.gymproject.repository.jpa.TraineeRepository;
 import com.task.gymproject.repository.jpa.TrainerRepository;
+import com.task.gymproject.request.UpdateTraineeProfileRequest;
+import com.task.gymproject.response.*;
 import com.task.gymproject.service.api.TraineeService;
 import com.task.gymproject.service.api.UserService;
-import jakarta.persistence.EntityNotFoundException;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -33,7 +34,6 @@ public class TraineeServiceImpl implements TraineeService {
     private final UserService userService;
     private  final TraineeRepository traineeRepository;
     private final TraineeMapper traineeMapper;
-    private final UserMapper userMapper;
     private final TrainerRepository trainerRepository;
     private final TrainerMapper trainerMapper;
 
@@ -57,7 +57,6 @@ public class TraineeServiceImpl implements TraineeService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public Trainee getTraineeByUserName(final String userName) {
         log.info("Searching for trainee with UserName: {}", userName);
 
@@ -74,15 +73,19 @@ public class TraineeServiceImpl implements TraineeService {
     }
 
     @Override
-    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Trainee updateTrainee(final Trainee trainee) {
         log.info("Updating trainee with ID: {}", trainee.getId());
         if (trainee.getId() == null) {
             throw new IllegalArgumentException("Trainee ID cannot be null for update.");
         }
-        final var traineeEntity = traineeMapper.toTraineeEntity(trainee);
-        final var userEntity = userService.updateUser(userMapper.toUser(traineeEntity.getUser()));
-        traineeEntity.setUser(userEntity);
+        final var traineeEntity = getTraineeEntityByUsername(trainee.getUsername());
+        final var user = traineeEntity.getUser();
+        user.setFirstName(trainee.getFirstName());
+        user.setLastName(trainee.getLastName());
+        user.setIsActive(trainee.getActive());
+        traineeEntity.setDateOfBirth(trainee.getDateOfBirth());
+        traineeEntity.setAddress(trainee.getAddress());
+        traineeEntity.setUser(user);
         final var updatedTrainee = traineeRepository.save(traineeEntity);
         log.info("Trainee successfully updated");
 
@@ -113,25 +116,19 @@ public class TraineeServiceImpl implements TraineeService {
     }
 
     @Override
-    @Transactional(isolation = Isolation.READ_COMMITTED)
-    public List<Trainer> updateTrainersList(String traineeUsername, List<Trainer> trainers){
+    public List<Trainer> updateTrainersList(String traineeUsername, List<String> trainersUsernames) {
         log.info("Updating trainers list for trainee: {}", traineeUsername);
-        if (trainers == null) {
+        if (trainersUsernames == null) {
             throw new IllegalArgumentException("Trainers list cannot be null");
         }
         final var trainee = getTraineeEntityByUsername(traineeUsername);
-        final var usernames = trainers.stream()
-                .map(trainer -> {
-                    if (trainer == null || trainer.getUsername() == null || trainer.getUsername().isBlank()) {
+        final var usernames = trainersUsernames.stream()
+                .peek(username -> {
+                    if (username == null || username.isBlank()) {
                         throw new IllegalArgumentException("Trainer username cannot be null or blank");
                     }
-                    return trainer.getUsername();
                 })
                 .collect(Collectors.toSet());
-
-        if (usernames.contains(traineeUsername)) {
-            throw new IllegalArgumentException("Trainee cannot assign themselves as a trainer");
-        }
 
         List<TrainerEntity> trainerEntities = usernames.isEmpty()
                 ? List.of() : trainerRepository.findByUserUsernameIn(usernames);
@@ -148,4 +145,74 @@ public class TraineeServiceImpl implements TraineeService {
                 .map(trainerMapper::toTrainer)
                 .toList();
     }
+
+    @Override
+    public List<TrainerProfileResponse> getTraineeTrainers(final String traineeUsername) {
+        log.info("Getting trainers for trainee: {}", traineeUsername);
+
+        return getTraineeEntityByUsername(traineeUsername)
+                .getTrainers()
+                .stream()
+                .map(trainerMapper::toTrainerProfileResponse)
+                .toList();
+    }
+
+    @Override
+    public void addTrainer(final String traineeUsername, final TrainerEntity trainer) {
+        log.info("Adding trainer to trainee: {}", traineeUsername);
+        final var trainee = getTraineeEntityByUsername(traineeUsername);
+        final var alreadyAssigned = trainee.getTrainers().stream()
+                .anyMatch(existing -> existing.getId().equals(trainer.getId()));
+
+        if (!alreadyAssigned) {
+            trainee.getTrainers().add(trainer);
+            log.info("Trainer successfully added to trainee: {}", traineeUsername);
+        } else {
+            log.info("Trainer is already assigned to trainee: {}", traineeUsername);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public GetTraineeProfileResponse getTraineeProfile(final String username) {
+        final var trainee = getTraineeByUserName(username);
+        final var trainers = getTraineeTrainers(username);
+
+        return traineeMapper.toGetTraineeProfileResponse(trainee, trainers);
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public UpdateTraineeResponse updateTraineeProfile(final UpdateTraineeProfileRequest request) {
+        final var oldTrainee = getTraineeByUserName(request.getUsername());
+        final var trainee = traineeMapper.toTrainee(request);
+        trainee.setId(oldTrainee.getId());
+        trainee.setPassword(oldTrainee.getPassword());
+        final var updatedTrainee = updateTrainee(trainee);
+        final var trainers = getTraineeTrainers(updatedTrainee.getUsername());
+
+        return traineeMapper.toUpdateTraineeResponse(updatedTrainee, trainers);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public GetNotAssignedOnTraineeTrainersResponse getNotAssignedTrainersResponse(final String username) {
+        final var trainers = getNotAssignedTrainers(username);
+        final var trainerResponses = trainers.stream()
+                .map(trainerMapper::toTrainerProfileResponse)
+                .toList();
+
+        return new GetNotAssignedOnTraineeTrainersResponse(trainerResponses);
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public UpdateTraineesTrainersListResponse updateTraineeTrainers(final String username,
+                                                                    final List<String> trainersUsernames) {
+        updateTrainersList(username, trainersUsernames);
+        final var trainers = getTraineeTrainers(username);
+
+        return new UpdateTraineesTrainersListResponse(trainers);
+    }
+
 }

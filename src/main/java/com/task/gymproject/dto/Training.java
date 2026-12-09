@@ -19,17 +19,14 @@ public class Training {
 
     private UUID id;
 
-    @NotNull(message = "Trainee ID is required")
-    private UUID traineeId;
+    @NotBlank(message = "Trainee username is required")
+    private String traineeUsername;
 
-    @NotNull(message = "Trainer ID is required")
-    private UUID trainerId;
+    @NotBlank(message = "Trainer username is required")
+    private String trainerUsername;
 
     @NotBlank(message = "Training name is required")
     private String trainingName;
-
-    @NotNull(message = "Training type is required")
-    private TrainingType trainingType;
 
     @NotNull(message = "Training date is required")
     private LocalDate trainingDate;

@@ -12,7 +12,7 @@ public interface UserService {
 
     UserEntity getUserEntityByUserName(@NotBlank final String userName);
 
-    void changePassword(@NotBlank final String userName);
+    void changePassword(String userName, String newPassword);
 
     void isActiveChange(@NotBlank final String userName);
 

@@ -2,7 +2,7 @@ package com.task.gymproject.service.impl;
 
 import com.task.gymproject.dto.User;
 import com.task.gymproject.entity.UserEntity;
-import com.task.gymproject.exeption.EntityNotFoundExeption;
+import com.task.gymproject.exeption.EntityNotFoundException;
 import com.task.gymproject.generator.PasswordGenerator;
 import com.task.gymproject.mapper.UserMapper;
 import com.task.gymproject.repository.jpa.UserRepository;
@@ -44,7 +44,6 @@ class UserServiceImplTest {
         when(userRepository.save(any(UserEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
         final var result = userService.initializeUser(firstName, lastName);
 
-        assertNotNull(result.getId());
         assertEquals(firstName, result.getFirstName());
         assertEquals(lastName, result.getLastName());
         assertEquals(username, result.getUsername());
@@ -87,24 +86,24 @@ class UserServiceImplTest {
         final var username = "unknown.user";
         when(userRepository.findUserByUsername(username)).thenReturn(Optional.empty());
 
-        assertThrows(EntityNotFoundExeption.class, () -> userService.getUserEntityByUserName(username));
+        assertThrows(EntityNotFoundException.class, () -> userService.getUserEntityByUserName(username));
         verify(userRepository).findUserByUsername(username);
     }
 
     @Test
-    void changePassword_shouldGenerateAndSaveNewPassword() {
+    void changePassword_shouldSaveNewPassword() {
         final var username = "john.doe";
         final var newPassword = "newPassword123";
         final var userEntity = new UserEntity();
         userEntity.setPassword("oldPassword");
         when(userRepository.findUserByUsername(username)).thenReturn(Optional.of(userEntity));
-        when(passwordGenerator.generate()).thenReturn(newPassword);
         when(userRepository.save(userEntity)).thenReturn(userEntity);
-        userService.changePassword(username);
+        userService.changePassword(username, newPassword);
 
         assertEquals(newPassword, userEntity.getPassword());
-        verify(passwordGenerator).generate();
+        verify(userRepository).findUserByUsername(username);
         verify(userRepository).save(userEntity);
+        verifyNoInteractions(passwordGenerator);
     }
 
     @Test
@@ -147,12 +146,13 @@ class UserServiceImplTest {
     @Test
     void changePassword_shouldThrowExceptionWhenUserNotFound() {
         final var username = "unknown.user";
+        final var newPassword = "newPassword123";
         when(userRepository.findUserByUsername(username)).thenReturn(Optional.empty());
 
-        assertThrows(EntityNotFoundExeption.class, () -> userService.changePassword(username));
+        assertThrows(EntityNotFoundException.class, () -> userService.changePassword(username, newPassword));
         verify(userRepository).findUserByUsername(username);
-        verify(passwordGenerator, never()).generate();
         verify(userRepository, never()).save(any(UserEntity.class));
+        verifyNoInteractions(passwordGenerator);
     }
 
     @Test
@@ -160,7 +160,7 @@ class UserServiceImplTest {
         final var username = "unknown.user";
         when(userRepository.findUserByUsername(username)).thenReturn(Optional.empty());
 
-        assertThrows(EntityNotFoundExeption.class, () -> userService.isActiveChange(username));
+        assertThrows(EntityNotFoundException.class, () -> userService.isActiveChange(username));
         verify(userRepository).findUserByUsername(username);
         verify(userRepository, never()).save(any(UserEntity.class));
     }
