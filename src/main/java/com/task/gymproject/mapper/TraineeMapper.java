@@ -2,8 +2,15 @@ package com.task.gymproject.mapper;
 
 import com.task.gymproject.dto.Trainee;
 import com.task.gymproject.entity.TraineeEntity;
+import com.task.gymproject.request.UpdateTraineeProfileRequest;
+import com.task.gymproject.response.GetTraineeProfileResponse;
+import com.task.gymproject.response.TraineeProfileResponse;
+import com.task.gymproject.response.TrainerProfileResponse;
+import com.task.gymproject.response.UpdateTraineeResponse;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+
+import java.util.List;
 
 @Mapper(componentModel = "spring")
 public interface TraineeMapper {
@@ -23,4 +30,22 @@ public interface TraineeMapper {
     @Mapping(target = "user.password", source = "password")
     @Mapping(target = "user.isActive", source = "active")
     TraineeEntity toTraineeEntity(final Trainee trainee);
+
+    @Mapping(target = "trainers", source = "trainers")
+    GetTraineeProfileResponse toGetTraineeProfileResponse(final Trainee trainee,
+            final List<TrainerProfileResponse> trainers);
+
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "password", ignore = true)
+    @Mapping(target = "active", source = "isActive")
+    Trainee toTrainee(final UpdateTraineeProfileRequest request);
+
+    @Mapping(target = "userName", source = "trainee.username")
+    @Mapping(target = "trainers", source = "trainers")
+    UpdateTraineeResponse toUpdateTraineeResponse(final Trainee trainee, final List<TrainerProfileResponse> trainers);
+
+    @Mapping(target = "username", source = "user.username")
+    @Mapping(target = "firstName", source = "user.firstName")
+    @Mapping(target = "lastName", source = "user.lastName")
+    TraineeProfileResponse toTraineeProfileResponse(final TraineeEntity traineeEntity);
 }
