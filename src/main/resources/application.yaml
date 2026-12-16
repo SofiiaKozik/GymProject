@@ -9,7 +9,6 @@ spring:
 
   jpa:
     database: POSTGRESQL
-    show-sql: true
     hibernate:
       ddl-auto: validate
 
@@ -20,3 +19,13 @@ spring:
 logging:
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{transactionId:-NO-TRANSACTION}] %-5level %logger{36} - %msg%n"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+  info:
+    env:
+      enabled: true
