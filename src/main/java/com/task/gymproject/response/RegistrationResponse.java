@@ -18,4 +18,10 @@ public class RegistrationResponse {
 
     @Schema(description = "Generated password", example = "aB12cD34eF")
     private String password;
+
+    @Schema(description = "Generated authentication token", example = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...")
+    private String token;
+
+    @Schema(description = "Type of the authentication token", example = "Bearer")
+    private String tokenType;
 }

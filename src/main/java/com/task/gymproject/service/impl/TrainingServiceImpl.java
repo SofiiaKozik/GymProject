@@ -91,10 +91,11 @@ public class TrainingServiceImpl implements TrainingService {
 
     @Override
     @Transactional(readOnly = true)
-    public GetTrainingListResponseTrainee getTraineeTrainingList(final GetTraineeTrainingListRequest request) {
+    public GetTrainingListResponseTrainee getTraineeTrainingList(final String username,
+                                                                 final GetTraineeTrainingListRequest request) {
         final var criteria = trainingMapper.toTraineeTrainingCriteria(request);
         final var trainings = trainingRepository.findTraineeTrainings(
-                request.getUsername(),
+                username,
                 criteria.getFromDate(),
                 criteria.getToDate(),
                 normalize(criteria.getTrainerUsername()),
@@ -110,10 +111,10 @@ public class TrainingServiceImpl implements TrainingService {
 
     @Override
     @Transactional(readOnly = true)
-    public GetTrainingListResponseTrainer getTrainerTrainingList(final GetTrainerTrainingListRequest request) {
+    public GetTrainingListResponseTrainer getTrainerTrainingList(final String username, final GetTrainerTrainingListRequest request) {
         final var criteria = trainingMapper.toTrainerTrainingCriteria(request);
         final var trainings = trainingRepository.findTrainerTrainings(
-                request.getUsername(),
+                username,
                 criteria.getFromDate(),
                 criteria.getToDate(),
                 normalize(criteria.getTraineeUsername()));

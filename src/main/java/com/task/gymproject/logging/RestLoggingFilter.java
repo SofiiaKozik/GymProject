@@ -58,11 +58,14 @@ public class RestLoggingFilter extends OncePerRequestFilter {
         return Charset.forName(encoding);
     }
 
+
     private String sanitize(final @NonNull String body) {
         if (body.isBlank()) {
             return "No body";
         }
 
-        return body.replaceAll("(?i)(\"(?:password|newPassword|oldPassword)\"\\s*:\\s*\")[^\"]*(\")", "$1***$2");
+        return body.replaceAll("(?i)(\"(?:password|newPassword|oldPassword|token|accessToken|refreshToken|jwt|access_token|refresh_token)\"\\s*:\\s*\")[^\"]*(\")",
+                "$1***$2");
     }
+
 }

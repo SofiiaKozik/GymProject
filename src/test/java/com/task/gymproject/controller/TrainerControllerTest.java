@@ -1,10 +1,11 @@
-
 package com.task.gymproject.controller;
 
 import com.task.gymproject.controller.v1.TrainerController;
 import com.task.gymproject.dto.Trainer;
+import com.task.gymproject.entity.Role;
 import com.task.gymproject.request.*;
 import com.task.gymproject.response.*;
+import com.task.gymproject.security.JwtService;
 import com.task.gymproject.service.api.TrainerService;
 import com.task.gymproject.service.api.TrainingService;
 import com.task.gymproject.service.api.UserService;
@@ -30,6 +31,9 @@ class TrainerControllerTest {
     @Mock
     private TrainingService trainingService;
 
+    @Mock
+    private JwtService jwtService;
+
     @InjectMocks
     private TrainerController trainerController;
 
@@ -42,13 +46,17 @@ class TrainerControllerTest {
         when(trainerService.createTrainer(any(), any(), any())).thenReturn(trainer);
         when(trainer.getUsername()).thenReturn("john.smith");
         when(trainer.getPassword()).thenReturn("password");
+        when(jwtService.generateToken("john.smith", Role.TRAINER)).thenReturn("jwt-token");
         final var response = trainerController.registerTrainer(request);
 
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals("john.smith", response.getBody().getUsername());
         assertEquals("password", response.getBody().getPassword());
+        assertEquals("jwt-token", response.getBody().getToken());
+        assertEquals("Bearer", response.getBody().getTokenType());
         verify(trainerService).createTrainer(any(), any(), any());
+        verify(jwtService).generateToken("john.smith", Role.TRAINER);
     }
 
     @Test
@@ -57,6 +65,7 @@ class TrainerControllerTest {
         final var profileResponse = mock(GetTrainerProfileResponse.class);
         when(request.getUsername()).thenReturn("john.smith");
         when(trainerService.getTrainerProfile("john.smith")).thenReturn(profileResponse);
+
         final var response = trainerController.getTrainerProfile(request);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
@@ -67,38 +76,39 @@ class TrainerControllerTest {
 
     @Test
     void shouldChangeTrainerStatus() {
-        final var request = mock(GetUserProfileRequest.class);
-        when(request.getUsername()).thenReturn("john.smith");
-        final var response = trainerController.changeTrainerStatus(request);
+        final var username = "john.smith";
+        final var response = trainerController.changeTrainerStatus(username);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNull(response.getBody());
-        verify(userService).isActiveChange("john.smith");
+        verify(userService).isActiveChange(username);
     }
 
     @Test
     void shouldUpdateTrainerProfile() {
+        final var username = "john.smith";
         final var request = mock(UpdateTrainerProfileRequest.class);
         final var updateResponse = mock(UpdateTrainerResponse.class);
-        when(trainerService.updateTrainerProfile(request)).thenReturn(updateResponse);
-        final var response = trainerController.updateTrainerProfile(request);
+        when(trainerService.updateTrainerProfile(username, request)).thenReturn(updateResponse);
+        final var response = trainerController.updateTrainerProfile(username, request);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals(updateResponse, response.getBody());
-        verify(trainerService).updateTrainerProfile(request);
+        verify(trainerService).updateTrainerProfile(username, request);
     }
 
     @Test
     void shouldGetTrainerTrainings() {
+        final var username = "john.smith";
         final var request = mock(GetTrainerTrainingListRequest.class);
         final var trainingListResponse = mock(GetTrainingListResponseTrainer.class);
-        when(trainingService.getTrainerTrainingList(request)).thenReturn(trainingListResponse);
-        final var response = trainerController.getTrainerTrainings(request);
+        when(trainingService.getTrainerTrainingList(username, request)).thenReturn(trainingListResponse);
+        final var response = trainerController.getTrainerTrainings(username, request);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals(trainingListResponse, response.getBody());
-        verify(trainingService).getTrainerTrainingList(request);
+        verify(trainingService).getTrainerTrainingList(username, request);
     }
 }

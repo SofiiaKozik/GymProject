@@ -1,4 +1,3 @@
-
 package com.task.gymproject.service.impl;
 
 import com.task.gymproject.dto.TraineeTrainingCriteria;
@@ -223,12 +222,14 @@ class TrainingServiceImplTest {
         final var request = mock(GetTraineeTrainingListRequest.class);
         final var criteria = new TraineeTrainingCriteria();
         final var entity = new TrainingEntity();
-        when(request.getUsername()).thenReturn(username);
+        final var expectedProfile = mock(com.task.gymproject.response.TrainingProfileResponseTrainee.class);
         when(trainingMapper.toTraineeTrainingCriteria(request)).thenReturn(criteria);
         when(trainingRepository.findTraineeTrainings(username, null, null, "", "")).thenReturn(List.of(entity));
-        final var result = trainingService.getTraineeTrainingList(request);
+        when(trainingMapper.toTrainingProfileResponseTrainee(entity)).thenReturn(expectedProfile);
+        final var result = trainingService.getTraineeTrainingList(username, request);
 
         assertNotNull(result);
+        assertEquals(1, result.getTrainingProfiles().size());
         verify(trainingMapper).toTraineeTrainingCriteria(request);
         verify(trainingRepository).findTraineeTrainings(username, null, null, "", "");
         verify(trainingMapper).toTrainingProfileResponseTrainee(entity);
@@ -241,12 +242,10 @@ class TrainingServiceImplTest {
         final var criteria = new TraineeTrainingCriteria();
         criteria.setTrainerUsername("  JANE.SMITH  ");
         criteria.setTrainingType(TrainingType.FITNESS);
-        when(request.getUsername()).thenReturn(username);
         when(trainingMapper.toTraineeTrainingCriteria(request)).thenReturn(criteria);
         when(trainingRepository.findTraineeTrainings(username, null, null, "jane.smith", "fitness"))
                 .thenReturn(List.of());
-
-        final var result = trainingService.getTraineeTrainingList(request);
+        final var result = trainingService.getTraineeTrainingList(username, request);
 
         assertNotNull(result);
         verify(trainingRepository).findTraineeTrainings(username, null, null, "jane.smith", "fitness");
@@ -258,10 +257,9 @@ class TrainingServiceImplTest {
         final var username = "john.doe";
         final var request = mock(GetTraineeTrainingListRequest.class);
         final var criteria = new TraineeTrainingCriteria();
-        when(request.getUsername()).thenReturn(username);
         when(trainingMapper.toTraineeTrainingCriteria(request)).thenReturn(criteria);
         when(trainingRepository.findTraineeTrainings(username, null, null, "", "")).thenReturn(List.of());
-        final var result = trainingService.getTraineeTrainingList(request);
+        final var result = trainingService.getTraineeTrainingList(username, request);
 
         assertNotNull(result);
         verify(trainingMapper, never()).toTrainingProfileResponseTrainee(any());
@@ -273,12 +271,14 @@ class TrainingServiceImplTest {
         final var request = mock(GetTrainerTrainingListRequest.class);
         final var criteria = new TrainerTrainingCriteria();
         final var entity = new TrainingEntity();
-        when(request.getUsername()).thenReturn(username);
+        final var expectedProfile = mock(com.task.gymproject.response.TrainingProfileResponseTrainer.class);
         when(trainingMapper.toTrainerTrainingCriteria(request)).thenReturn(criteria);
         when(trainingRepository.findTrainerTrainings(username, null, null, "")).thenReturn(List.of(entity));
-        final var result = trainingService.getTrainerTrainingList(request);
+        when(trainingMapper.toTrainingProfileResponseTrainer(entity)).thenReturn(expectedProfile);
+        final var result = trainingService.getTrainerTrainingList(username, request);
 
         assertNotNull(result);
+        assertEquals(1, result.getTrainingProfiles().size());
         verify(trainingMapper).toTrainerTrainingCriteria(request);
         verify(trainingRepository).findTrainerTrainings(username, null, null, "");
         verify(trainingMapper).toTrainingProfileResponseTrainer(entity);
@@ -290,10 +290,9 @@ class TrainingServiceImplTest {
         final var request = mock(GetTrainerTrainingListRequest.class);
         final var criteria = new TrainerTrainingCriteria();
         criteria.setTraineeUsername("  JOHN.DOE  ");
-        when(request.getUsername()).thenReturn(username);
         when(trainingMapper.toTrainerTrainingCriteria(request)).thenReturn(criteria);
         when(trainingRepository.findTrainerTrainings(username, null, null, "john.doe")).thenReturn(List.of());
-        final var result = trainingService.getTrainerTrainingList(request);
+        final var result = trainingService.getTrainerTrainingList(username, request);
 
         assertNotNull(result);
         verify(trainingRepository).findTrainerTrainings(username, null, null, "john.doe");
@@ -304,10 +303,9 @@ class TrainingServiceImplTest {
         final var username = "jane.smith";
         final var request = mock(GetTrainerTrainingListRequest.class);
         final var criteria = new TrainerTrainingCriteria();
-        when(request.getUsername()).thenReturn(username);
         when(trainingMapper.toTrainerTrainingCriteria(request)).thenReturn(criteria);
         when(trainingRepository.findTrainerTrainings(username, null, null, "")).thenReturn(List.of());
-        final var result = trainingService.getTrainerTrainingList(request);
+        final var result = trainingService.getTrainerTrainingList(username, request);
 
         assertNotNull(result);
         verify(trainingMapper, never()).toTrainingProfileResponseTrainer(any());
