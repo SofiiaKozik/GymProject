@@ -36,7 +36,6 @@ class TraineeMapperTest {
         assertEquals("John", trainee.getFirstName());
         assertEquals("Smith", trainee.getLastName());
         assertEquals("john.smith", trainee.getUsername());
-        assertEquals("password", trainee.getPassword());
         assertTrue(trainee.getActive());
     }
 

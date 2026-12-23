@@ -29,5 +29,6 @@ public interface TrainerService {
 
     GetTrainerProfileResponse getTrainerProfile(@NotBlank final String username);
 
-    UpdateTrainerResponse updateTrainerProfile(@NotNull final UpdateTrainerProfileRequest request);
+    UpdateTrainerResponse updateTrainerProfile(@NotBlank final String username,
+                                               @NotNull final UpdateTrainerProfileRequest request);
 }

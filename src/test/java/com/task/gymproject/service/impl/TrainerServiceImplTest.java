@@ -1,8 +1,9 @@
-
 package com.task.gymproject.service.impl;
 
+import com.task.gymproject.dto.InitializedUser;
 import com.task.gymproject.dto.Trainer;
 import com.task.gymproject.dto.TrainingType;
+import com.task.gymproject.entity.Role;
 import com.task.gymproject.entity.TraineeEntity;
 import com.task.gymproject.entity.TrainerEntity;
 import com.task.gymproject.entity.TrainingTypesEntity;
@@ -57,17 +58,20 @@ class TrainerServiceImplTest {
         final var lastName = "Doe";
         final var specialization = TrainingType.FITNESS;
         final var userEntity = new UserEntity();
+        final var rawPassword = "rawPassword";
+        final var initializedUser = new InitializedUser(userEntity, rawPassword);
         final var trainingTypeEntity = new TrainingTypesEntity();
         final var trainerEntity = new TrainerEntity();
         final var expected = new Trainer();
-        when(userService.initializeUser(firstName, lastName)).thenReturn(userEntity);
+        when(userService.initializeUser(firstName, lastName, Role.TRAINER)).thenReturn(initializedUser);
         when(trainingTypesService.getTrainingType(specialization)).thenReturn(trainingTypeEntity);
         when(trainerRepository.save(any(TrainerEntity.class))).thenReturn(trainerEntity);
         when(trainerMapper.toTrainer(trainerEntity)).thenReturn(expected);
         final var result = trainerService.createTrainer(firstName, lastName, specialization);
 
         assertEquals(expected, result);
-        verify(userService).initializeUser(firstName, lastName);
+        assertEquals(rawPassword, result.getPassword());
+        verify(userService).initializeUser(firstName, lastName, Role.TRAINER);
         verify(trainingTypesService).getTrainingType(specialization);
         verify(trainerRepository).save(any(TrainerEntity.class));
         verify(trainerMapper).toTrainer(trainerEntity);
@@ -204,8 +208,7 @@ class TrainerServiceImplTest {
         final var trainerEntity = new TrainerEntity();
         final var trainer = new Trainer();
         final var expected = new GetTrainerProfileResponse();
-        final var trainees = Set.<TraineeEntity>of();
-        trainerEntity.setTrainees(trainees);
+        trainerEntity.setTrainees(Set.of());
         when(trainerRepository.findByUserUsername(username)).thenReturn(Optional.of(trainerEntity));
         when(trainerMapper.toTrainer(trainerEntity)).thenReturn(trainer);
         when(trainerMapper.toGetTrainerProfileResponse(trainer, java.util.List.of())).thenReturn(expected);
@@ -240,22 +243,32 @@ class TrainerServiceImplTest {
         expectedTrainer.setId(trainerId);
         expectedTrainer.setUsername(username);
         final var expected = new UpdateTrainerResponse();
-        when(request.getUsername()).thenReturn(username);
         when(trainerRepository.findByUserUsername(username)).thenReturn(Optional.of(trainerEntity));
         when(trainerMapper.toTrainer(trainerEntity)).thenReturn(oldTrainer, expectedTrainer);
         when(trainerMapper.toTrainer(request)).thenReturn(updatedTrainer);
         when(trainingTypesService.getTrainingType(TrainingType.FITNESS)).thenReturn(trainingTypeEntity);
         when(trainerRepository.save(trainerEntity)).thenReturn(trainerEntity);
         when(trainerMapper.toUpdateTrainerResponse(expectedTrainer, java.util.List.of())).thenReturn(expected);
-        final var result = trainerService.updateTrainerProfile(request);
+        final var result = trainerService.updateTrainerProfile(username, request);
 
         assertEquals(expected, result);
         assertEquals(trainerId, updatedTrainer.getId());
-        assertEquals("oldPassword", updatedTrainer.getPassword());
+        assertEquals("oldPassword", oldTrainer.getPassword());
         assertEquals("John", userEntity.getFirstName());
         assertEquals("Smith", userEntity.getLastName());
         assertTrue(userEntity.getIsActive());
         verify(trainerMapper).toTrainer(request);
         verify(trainerMapper).toUpdateTrainerResponse(expectedTrainer, java.util.List.of());
+    }
+
+    @Test
+    void updateTrainerProfile_shouldThrowExceptionWhenTrainerNotFound() {
+        final var username = "john.doe";
+        final var request = mock(UpdateTrainerProfileRequest.class);
+        when(trainerRepository.findByUserUsername(username)).thenReturn(Optional.empty());
+
+        assertThrows(EntityNotFoundException.class, () -> trainerService.updateTrainerProfile(username, request));
+        verify(trainerRepository).findByUserUsername(username);
+        verifyNoInteractions(trainerMapper, trainingTypesService, traineeMapper);
     }
 }

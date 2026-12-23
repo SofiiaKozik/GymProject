@@ -12,5 +12,8 @@ public interface UserMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "isActive", source = "active")
+    @Mapping(target = "role", ignore = true)
+    @Mapping(target = "failedLoginAttempts", ignore = true)
+    @Mapping(target = "lockedUntil", ignore = true)
     UserEntity toUserEntity(final User user);
 }

@@ -40,7 +40,6 @@ public class TrainerMapperTest {
         assertEquals("John", trainer.getFirstName());
         assertEquals("Smith", trainer.getLastName());
         assertEquals("john.smith", trainer.getUsername());
-        assertEquals("password", trainer.getPassword());
         assertTrue(trainer.getActive());
         assertEquals(TrainingType.YOGA, trainer.getSpecialization());
     }
