@@ -18,7 +18,6 @@ public interface TrainerMapper {
     @Mapping(target = "firstName", source = "user.firstName")
     @Mapping(target = "lastName", source = "user.lastName")
     @Mapping(target = "username", source = "user.username")
-    @Mapping(target = "password", source = "user.password")
     @Mapping(target = "active", source = "user.isActive")
     @Mapping(target = "specialization", source = "trainingType.trainingTypeName")
     Trainer toTrainer(final TrainerEntity trainerEntity);
@@ -30,6 +29,9 @@ public interface TrainerMapper {
     @Mapping(target = "user.username", source = "username")
     @Mapping(target = "user.password", source = "password")
     @Mapping(target = "user.isActive", source = "active")
+    @Mapping(target = "user.role", ignore = true)
+    @Mapping(target = "user.failedLoginAttempts", ignore = true)
+    @Mapping(target = "user.lockedUntil", ignore = true)
     @Mapping(target = "trainingType", ignore = true)
     TrainerEntity toTrainerEntity(final Trainer trainer);
 

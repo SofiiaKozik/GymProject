@@ -16,3 +16,12 @@ databaseChangeLog:
             path: 002-fill-tables_v1.sql
             relativeToChangelogFile: true
             splitStatements: true
+
+  - changeSet:
+      id: 003-update-security-v2
+      author: developer
+      changes:
+        - sqlFile:
+            path: 003-update-security_v2.sql
+            relativeToChangelogFile: true
+            splitStatements: true

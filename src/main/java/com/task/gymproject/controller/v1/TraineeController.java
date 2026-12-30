@@ -1,7 +1,9 @@
 package com.task.gymproject.controller.v1;
 
+import com.task.gymproject.entity.Role;
 import com.task.gymproject.request.*;
 import com.task.gymproject.response.*;
+import com.task.gymproject.security.JwtService;
 import com.task.gymproject.service.api.TraineeService;
 import com.task.gymproject.service.api.TrainingService;
 import com.task.gymproject.service.api.UserService;
@@ -14,6 +16,7 @@ import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @AllArgsConstructor
@@ -24,6 +27,7 @@ public class TraineeController {
     final private TraineeService traineeService;
     final private TrainingService trainingService;
     final private UserService userService;
+    private final JwtService jwtService;
 
     @Operation(summary = "Register a new trainee",
             description = "Creates a trainee profile and generates username and password")
@@ -39,7 +43,8 @@ public class TraineeController {
                 request.getDateOfBirth(),
                 request.getAddress());
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(new RegistrationResponse(trainee.getUsername(), trainee.getPassword()));
+        final String token = jwtService.generateToken(trainee.getUsername(), Role.TRAINEE);
+        return ResponseEntity.status(HttpStatus.CREATED).body(new RegistrationResponse(trainee.getUsername(), trainee.getPassword(), token, "Bearer"));
     }
 
     @Operation(summary = "Get trainee profile",
@@ -63,8 +68,8 @@ public class TraineeController {
             @ApiResponse(responseCode = "400", description = "Invalid request")
     })
     @PatchMapping("/status")
-    public ResponseEntity<Void> changeTraineeStatus(@Valid @RequestBody final GetUserProfileRequest request) {
-        userService.isActiveChange(request.getUsername());
+    public ResponseEntity<Void> changeTraineeStatus(@AuthenticationPrincipal final String username) {
+        userService.isActiveChange(username);
 
         return ResponseEntity.ok().build();
     }
@@ -80,8 +85,10 @@ public class TraineeController {
             @ApiResponse(responseCode = "409", description = "Conflict while updating trainee profile")
     })
     @PutMapping("/update")
-    public ResponseEntity<UpdateTraineeResponse> updateTrainee(@Valid @RequestBody final UpdateTraineeProfileRequest request) {
-        return ResponseEntity.ok(traineeService.updateTraineeProfile(request));
+    public ResponseEntity<UpdateTraineeResponse> updateTrainee(@AuthenticationPrincipal final String username,
+                                                               @Valid @RequestBody final UpdateTraineeProfileRequest request) {
+
+        return ResponseEntity.ok(traineeService.updateTraineeProfile(username, request));
     }
 
     @Operation(summary = "Delete trainee profile",
@@ -92,8 +99,8 @@ public class TraineeController {
             @ApiResponse(responseCode = "400", description = "Invalid request")
     })
     @DeleteMapping("/delete")
-    public ResponseEntity<Void> deleteTrainee(@Valid @RequestBody final GetUserProfileRequest request) {
-        traineeService.deleteTrainee(request.getUsername());
+    public ResponseEntity<Void> deleteTrainee(@AuthenticationPrincipal final String username) {
+        traineeService.deleteTrainee(username);
 
         return ResponseEntity.ok().build();
     }
@@ -107,8 +114,9 @@ public class TraineeController {
             @ApiResponse(responseCode = "400", description = "Invalid request")
     })
     @GetMapping("/not-assigned-trainers")
-    public ResponseEntity<GetNotAssignedOnTraineeTrainersResponse> getNotAssignedTrainers(@Valid @RequestBody final GetUserProfileRequest request) {
-        return ResponseEntity.ok(traineeService.getNotAssignedTrainersResponse(request.getUsername()));
+    public ResponseEntity<GetNotAssignedOnTraineeTrainersResponse> getNotAssignedTrainers(@AuthenticationPrincipal final String username) {
+
+        return ResponseEntity.ok(traineeService.getNotAssignedTrainersResponse(username));
     }
 
     @Operation(summary = "Update trainee trainers list",
@@ -122,8 +130,10 @@ public class TraineeController {
             @ApiResponse(responseCode = "409", description = "Conflict while updating trainers list")
     })
     @PutMapping("/update-trainers")
-    public ResponseEntity<UpdateTraineesTrainersListResponse> updateTrainersList(@Valid @RequestBody final UpdateTraneesTrainerListRequest request) {
-        return ResponseEntity.ok(traineeService.updateTraineeTrainers(request.getUsername(), request.getTrainersUsernames()));
+    public ResponseEntity<UpdateTraineesTrainersListResponse> updateTrainersList(@AuthenticationPrincipal final String username,
+                                                                                 @Valid @RequestBody final UpdateTraneesTrainerListRequest request) {
+
+        return ResponseEntity.ok(traineeService.updateTraineeTrainers(username, request.getTrainersUsernames()));
     }
 
     @Operation(summary = "Get trainee training list",
@@ -136,7 +146,9 @@ public class TraineeController {
             @ApiResponse(responseCode = "400", description = "Invalid request or invalid filtering criteria")
     })
     @GetMapping("/trainings")
-    public ResponseEntity<GetTrainingListResponseTrainee> getTraineeTrainings(@Valid @RequestBody final GetTraineeTrainingListRequest request) {
-        return ResponseEntity.ok(trainingService.getTraineeTrainingList(request));
+    public ResponseEntity<GetTrainingListResponseTrainee> getTraineeTrainings(@AuthenticationPrincipal final String username,
+                                                                              @Valid @RequestBody final GetTraineeTrainingListRequest request) {
+
+        return ResponseEntity.ok(trainingService.getTraineeTrainingList(username, request));
     }
 }

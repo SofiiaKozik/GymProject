@@ -18,7 +18,6 @@ public interface TraineeMapper {
     @Mapping(target = "firstName", source = "user.firstName")
     @Mapping(target = "lastName", source = "user.lastName")
     @Mapping(target = "username", source = "user.username")
-    @Mapping(target = "password", source = "user.password")
     @Mapping(target = "active", source = "user.isActive")
     Trainee toTrainee(final TraineeEntity traineeEntity);
 
@@ -29,6 +28,9 @@ public interface TraineeMapper {
     @Mapping(target = "user.username", source = "username")
     @Mapping(target = "user.password", source = "password")
     @Mapping(target = "user.isActive", source = "active")
+    @Mapping(target = "user.role", ignore = true)
+    @Mapping(target = "user.failedLoginAttempts", ignore = true)
+    @Mapping(target = "user.lockedUntil", ignore = true)
     TraineeEntity toTraineeEntity(final Trainee trainee);
 
     @Mapping(target = "trainers", source = "trainers")

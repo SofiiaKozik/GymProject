@@ -1,15 +1,15 @@
-
 package com.task.gymproject.service.impl;
 
+import com.task.gymproject.dto.InitializedUser;
 import com.task.gymproject.dto.Trainee;
 import com.task.gymproject.dto.Trainer;
+import com.task.gymproject.entity.Role;
 import com.task.gymproject.entity.TraineeEntity;
 import com.task.gymproject.entity.TrainerEntity;
 import com.task.gymproject.entity.UserEntity;
 import com.task.gymproject.exeption.EntityNotFoundException;
 import com.task.gymproject.mapper.TraineeMapper;
 import com.task.gymproject.mapper.TrainerMapper;
-import com.task.gymproject.mapper.UserMapper;
 import com.task.gymproject.repository.jpa.TraineeRepository;
 import com.task.gymproject.repository.jpa.TrainerRepository;
 import com.task.gymproject.request.UpdateTraineeProfileRequest;
@@ -56,15 +56,18 @@ class TraineeServiceImplTest {
         final var dateOfBirth = LocalDate.of(1995, 5, 15);
         final var address = "New York";
         final var userEntity = new UserEntity();
+        final var rawPassword = "generatedPassword";
+        final var initializedUser = new InitializedUser(userEntity, rawPassword);
         final var savedEntity = new TraineeEntity();
         final var expected = new Trainee();
-        when(userService.initializeUser(firstName, lastName)).thenReturn(userEntity);
+        when(userService.initializeUser(firstName, lastName, Role.TRAINEE)).thenReturn(initializedUser);
         when(traineeRepository.save(any(TraineeEntity.class))).thenReturn(savedEntity);
         when(traineeMapper.toTrainee(savedEntity)).thenReturn(expected);
         final var result = traineeService.createTrainee(firstName, lastName, dateOfBirth, address);
 
         assertSame(expected, result);
-        verify(userService).initializeUser(firstName, lastName);
+        assertEquals(rawPassword, result.getPassword());
+        verify(userService).initializeUser(firstName, lastName, Role.TRAINEE);
         verify(traineeRepository).save(any(TraineeEntity.class));
         verify(traineeMapper).toTrainee(savedEntity);
     }
@@ -190,6 +193,7 @@ class TraineeServiceImplTest {
         assertEquals(1, result.size());
         assertSame(expected, result.get(0));
         assertEquals(Set.of(trainerEntity), traineeEntity.getTrainers());
+        verify(traineeRepository).findByUserUsername(traineeUsername);
         verify(trainerRepository).findByUserUsernameIn(Set.of(trainerUsername));
         verify(trainerMapper).toTrainer(trainerEntity);
     }
@@ -235,6 +239,7 @@ class TraineeServiceImplTest {
         when(traineeRepository.findByUserUsername(username)).thenReturn(Optional.of(new TraineeEntity()));
 
         assertThrows(IllegalArgumentException.class, () -> traineeService.updateTrainersList(username, Arrays.asList((String) null)));
+        verify(traineeRepository).findByUserUsername(username);
         verifyNoInteractions(trainerRepository);
     }
 
@@ -244,6 +249,7 @@ class TraineeServiceImplTest {
         when(traineeRepository.findByUserUsername(username)).thenReturn(Optional.of(new TraineeEntity()));
 
         assertThrows(IllegalArgumentException.class, () -> traineeService.updateTrainersList(username, List.of("   ")));
+        verify(traineeRepository).findByUserUsername(username);
         verifyNoInteractions(trainerRepository);
     }
 
@@ -424,25 +430,33 @@ class TraineeServiceImplTest {
         final var oldTrainee = new Trainee();
         oldTrainee.setId(UUID.randomUUID());
         oldTrainee.setUsername(username);
-        oldTrainee.setPassword("password");
         final var updatedTrainee = new Trainee();
         updatedTrainee.setUsername(username);
         final var traineeEntity = new TraineeEntity();
         traineeEntity.setUser(new UserEntity());
         traineeEntity.setTrainers(new HashSet<>());
         final var expected = mock(UpdateTraineeResponse.class);
-        when(request.getUsername()).thenReturn(username);
-        when(traineeRepository.findByUserUsername(username)).thenReturn(Optional.of(traineeEntity));
         when(traineeMapper.toTrainee(request)).thenReturn(updatedTrainee);
+        when(traineeRepository.findByUserUsername(username)).thenReturn(Optional.of(traineeEntity));
         when(traineeRepository.save(traineeEntity)).thenReturn(traineeEntity);
         when(traineeMapper.toTrainee(traineeEntity)).thenReturn(oldTrainee, updatedTrainee);
         when(traineeMapper.toUpdateTraineeResponse(updatedTrainee, List.of())).thenReturn(expected);
-        final var result = traineeService.updateTraineeProfile(request);
+        final var result = traineeService.updateTraineeProfile(username, request);
 
         assertSame(expected, result);
         assertEquals(oldTrainee.getId(), updatedTrainee.getId());
-        assertEquals(oldTrainee.getPassword(), updatedTrainee.getPassword());
         verify(traineeMapper).toTrainee(request);
         verify(traineeMapper).toUpdateTraineeResponse(updatedTrainee, List.of());
+    }
+
+    @Test
+    void updateTraineeProfile_shouldThrowExceptionWhenTraineeNotFound() {
+        final var username = "john.doe";
+        final var request = mock(UpdateTraineeProfileRequest.class);
+        when(traineeRepository.findByUserUsername(username)).thenReturn(Optional.empty());
+
+        assertThrows(EntityNotFoundException.class, () -> traineeService.updateTraineeProfile(username, request));
+        verify(traineeRepository).findByUserUsername(username);
+        verifyNoInteractions(traineeMapper);
     }
 }

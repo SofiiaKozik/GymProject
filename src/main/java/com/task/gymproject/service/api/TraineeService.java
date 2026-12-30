@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Past;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -40,7 +41,7 @@ public interface TraineeService {
 
     GetTraineeProfileResponse getTraineeProfile(@NotBlank final String username);
 
-    UpdateTraineeResponse updateTraineeProfile(@Valid final UpdateTraineeProfileRequest request);
+    UpdateTraineeResponse updateTraineeProfile(@NotBlank final String username, @Valid final UpdateTraineeProfileRequest request);
 
     GetNotAssignedOnTraineeTrainersResponse getNotAssignedTrainersResponse(@NotBlank final String username);
 

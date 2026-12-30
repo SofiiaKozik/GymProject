@@ -2,6 +2,7 @@ package com.task.gymproject.service.impl;
 
 import com.task.gymproject.dto.Trainer;
 import com.task.gymproject.dto.TrainingType;
+import com.task.gymproject.entity.Role;
 import com.task.gymproject.entity.TrainerEntity;
 import com.task.gymproject.exeption.EntityNotFoundException;
 import com.task.gymproject.mapper.TraineeMapper;
@@ -42,14 +43,16 @@ public class TrainerServiceImpl implements TrainerService {
                                  final String lastName,
                                  final TrainingType specialization) {
         log.info("Creating trainer: FirstName ={}, LastName={}", firstName, lastName);
-        final var userEntity = userService.initializeUser(firstName,lastName);
+        final var initializedUser = userService.initializeUser(firstName, lastName, Role.TRAINER);
         final var trainerEntity = new TrainerEntity();
         trainerEntity.setTrainingType(trainingTypesService.getTrainingType(specialization));
-        trainerEntity.setUser(userEntity);
+        trainerEntity.setUser(initializedUser.userEntity());
         final var savedEntity = trainerRepository.save(trainerEntity);
         log.info("Trainer successfully created");
+        final var trainer = trainerMapper.toTrainer(savedEntity);
+        trainer.setPassword(initializedUser.rawPassword());
 
-        return trainerMapper.toTrainer(savedEntity);
+        return trainer;
     }
 
     @Override
@@ -110,13 +113,12 @@ public class TrainerServiceImpl implements TrainerService {
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public UpdateTrainerResponse updateTrainerProfile(final @NotNull UpdateTrainerProfileRequest request) {
-        final var oldTrainer = getTrainerByUserName(request.getUsername());
+    public UpdateTrainerResponse updateTrainerProfile(final String username, final UpdateTrainerProfileRequest request) {
+        final var oldTrainer = getTrainerByUserName(username);
         final var trainer = trainerMapper.toTrainer(request);
         trainer.setId(oldTrainer.getId());
-        trainer.setPassword(oldTrainer.getPassword());
         final var updatedTrainer = updateTrainer(trainer);
-        final var trainees = getTrainerTrainees(updatedTrainer.getUsername());
+        final var trainees = getTrainerTrainees(username);
 
         return trainerMapper.toUpdateTrainerResponse(updatedTrainer, trainees);
     }

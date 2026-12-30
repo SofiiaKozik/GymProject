@@ -2,6 +2,7 @@ package com.task.gymproject.service.impl;
 
 import com.task.gymproject.dto.Trainee;
 import com.task.gymproject.dto.Trainer;
+import com.task.gymproject.entity.Role;
 import com.task.gymproject.entity.TraineeEntity;
 import com.task.gymproject.entity.TrainerEntity;
 import com.task.gymproject.exeption.EntityNotFoundException;
@@ -15,6 +16,7 @@ import com.task.gymproject.service.api.TraineeService;
 import com.task.gymproject.service.api.UserService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,15 +47,17 @@ public class TraineeServiceImpl implements TraineeService {
                                  final LocalDate dateOfBirth,
                                  final String address) {
         log.info("Creating trainee: FirstName ={}, LastName={}", firstName, lastName);
-        final var userEntity = userService.initializeUser(firstName,lastName);
+        final var initializedUser = userService.initializeUser(firstName, lastName, Role.TRAINEE);
         final var traineeEntity = new TraineeEntity();
         traineeEntity.setDateOfBirth(dateOfBirth);
         traineeEntity.setAddress(address);
-        traineeEntity.setUser(userEntity);
+        traineeEntity.setUser(initializedUser.userEntity());
         final var savedEntity = traineeRepository.save(traineeEntity);
         log.info("Trainee successfully created");
+        final var trainee = traineeMapper.toTrainee(savedEntity);
+        trainee.setPassword(initializedUser.rawPassword());
 
-        return traineeMapper.toTrainee(savedEntity);
+        return trainee;
     }
 
     @Override
@@ -183,13 +187,12 @@ public class TraineeServiceImpl implements TraineeService {
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public UpdateTraineeResponse updateTraineeProfile(final UpdateTraineeProfileRequest request) {
-        final var oldTrainee = getTraineeByUserName(request.getUsername());
+    public UpdateTraineeResponse updateTraineeProfile(final String username, final UpdateTraineeProfileRequest request) {
+        final var oldTrainee = getTraineeByUserName(username);
         final var trainee = traineeMapper.toTrainee(request);
         trainee.setId(oldTrainee.getId());
-        trainee.setPassword(oldTrainee.getPassword());
         final var updatedTrainee = updateTrainee(trainee);
-        final var trainers = getTraineeTrainers(updatedTrainee.getUsername());
+        final var trainers = getTraineeTrainers(username);
 
         return traineeMapper.toUpdateTraineeResponse(updatedTrainee, trainers);
     }
